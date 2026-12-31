@@ -30,15 +30,15 @@ h1{font:800 20px/1 var(--num);margin:0;flex:1}
 main{flex:1;display:grid;grid-template:"s s" auto "c c" auto "a b" 1fr "o o" auto/minmax(0,1fr) minmax(0,1fr)}
 #mid{grid-area:s}#ctl{grid-area:c}#p0{grid-area:a}#p1{grid-area:b}#opt{grid-area:o}
 #stage{position:relative;background:#000;overflow:hidden;aspect-ratio:16/9;max-height:52vh;margin:auto;touch-action:none}
-#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.zone{position:absolute;border:3px solid var(--c);background:color-mix(in srgb,var(--c) 22%,transparent);touch-action:none;cursor:move;border-radius:4px}
+#stage video,#stage canvas{position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:block}
+.zone{position:absolute;border:3px solid var(--c);background:#fff3;background:color-mix(in srgb,var(--c) 22%,transparent);touch-action:none;cursor:move;border-radius:4px}
 .zone.hit{background:#fff9}
 .zone b{position:absolute;left:4px;top:4px;background:var(--c);font:800 15px/1 var(--num);padding:4px 7px;border-radius:3px;pointer-events:none}
 .zone i{position:absolute;right:-16px;bottom:-16px;width:44px;height:44px;cursor:nwse-resize;touch-action:none}
 .zone i::after{content:"";position:absolute;left:14px;top:14px;width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--c)}
 #tag{position:absolute;left:8px;bottom:8px;background:#000b;padding:2px 8px;border-radius:4px;font-size:13px;pointer-events:none}
-#lights{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2.5%;background:#000a;pointer-events:none}
-#lights u{width:13%;aspect-ratio:1;border-radius:50%;background:#2b0a0e;border:4px solid #000}
+#lights{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:2.5%;background:#000a;pointer-events:none}
+#lights u{width:13%;padding-bottom:calc(13% - 8px);border-radius:50%;background:#2b0a0e;border:4px solid #000}
 #lights u.on{background:radial-gradient(circle at 40% 35%,#ff6a5c,#e0101f)}
 #msg{margin:0;padding:10px 16px;background:#fff;color:#151617;font-weight:600}
 #ctl{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;align-content:start}
@@ -68,13 +68,13 @@ main{flex:1;display:grid;grid-template:"s s" auto "c c" auto "a b" 1fr "o o" aut
 #p0{background:var(--l1)}#p1{background:var(--l2)}
 .lane input{width:100%;min-height:44px;background:none;border:0;border-bottom:2px solid #fff6;font:600 18px var(--num);padding:0}
 .big{font:800 clamp(96px,19vw,210px)/.92 var(--num);font-variant-numeric:tabular-nums;margin:8px 0 2px}
-.note{min-height:24px;font-weight:600}
+.big,.note{flex:none}.note{min-height:24px;font-weight:600}
 .lane dl{display:grid;grid-template-columns:auto 1fr;gap:0 10px;margin:8px 0;align-items:baseline}
 .lane dt{font-size:14px}.lane dd{margin:0;text-align:end;font:600 clamp(22px,3vw,30px)/1.25 var(--num);font-variant-numeric:tabular-nums}
 .fix{display:flex;gap:8px}.fix button{flex:1;background:#0004;font-size:20px}
 .lane ol{list-style:none;margin:10px 0 0;padding:0;max-height:170px;overflow:auto;font-variant-numeric:tabular-nums}
 .lane li{display:flex;justify-content:space-between;border-top:1px solid #fff4;padding:3px 0}
-.lane li.best{font-weight:600;background:#fff;color:#151617;padding-inline:6px}
+.lane li.best{font-weight:600;background:#fff;color:#151617;padding-left:6px;padding-right:6px}
 #opt{padding:16px;background:var(--deep);display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 24px;align-content:start}
 #opt label{display:block;font-weight:600}
 #opt small{display:block;color:var(--soft);font-size:14px;font-weight:400}
@@ -83,7 +83,7 @@ main{flex:1;display:grid;grid-template:"s s" auto "c c" auto "a b" 1fr "o o" aut
 #opt .chk{display:flex;gap:10px;align-items:flex-start}
 #opt input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:#fff}
 .lvl{height:14px;background:#3c3e42;position:relative;margin:6px 0;border-radius:3px;overflow:hidden}
-.lvl s{position:absolute;inset:0 auto 0 0;width:0}
+.lvl s{position:absolute;top:0;left:0;bottom:0;width:0}
 .lvl::after{content:"";position:absolute;left:36%;top:0;bottom:0;width:3px;background:#fff}
 @media(min-width:900px) and (orientation:landscape){
  main{grid-template:"a s b" auto "a c b" auto "a o b" 1fr/minmax(0,1fr) minmax(0,1.9fr) minmax(0,1fr)}
@@ -103,6 +103,10 @@ main{flex:1;display:grid;grid-template:"s s" auto "c c" auto "a b" 1fr "o o" aut
 </main>
 <script>
 {
+// Ersatz für Funktionen, die ältere Safari-Versionen (vor iOS 16) nicht kennen
+if(!Array.prototype.at)Object.defineProperty(Array.prototype,'at',{value(n){n=Math.trunc(n)||0;return this[n<0?this.length+n:n]},configurable:true,writable:true});
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,q){this.moveTo(x+q,y);this.arcTo(x+w,y,x+w,y+h,q);this.arcTo(x+w,y+h,x,y+h,q);this.arcTo(x,y+h,x,y,q);this.arcTo(x,y,x+w,y,q);this.closePath()};
+addEventListener('error',e=>{if(!e.message)return;const m=document.getElementById('msg');m.hidden=false;m.textContent='Fehler: '+e.message+' (Zeile '+e.lineno+')'});
 const $=i=>document.getElementById(i), KEY='slotbahn1', TRIG=.18, N=24;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), fmt=ms=>ms==null?'–':(ms/1000).toFixed(2).replace('.',',')+' s';
 const S={names:['Spur 1','Spur 2'],z:[{x:.4,y:.17,w:.2,h:.26},{x:.4,y:.57,w:.2,h:.26}],target:10,lock:1.5,sens:6,first:true,snd:true};
@@ -230,7 +234,7 @@ $('cam').onclick=()=>{unlock();stream?(off(),say('')):on()};
 $('flip').onclick=()=>{face=face==='environment'?'user':'environment';on()};
 
 // Bild passt sich ein, ohne Verzerrung
-function fit(){const st=$('stage'),[a,b]=(st.style.aspectRatio||'16/9').split('/').map(Number),w=$('mid').clientWidth;st.style.width=Math.min(w,innerHeight*.52*a/b)+'px'}
+function fit(){const st=$('stage'),[a,b]=(st.style.aspectRatio||'16/9').split('/').map(Number),w=$('mid').clientWidth;const x=Math.min(w,innerHeight*.52*a/b);st.style.width=x+'px';st.style.height=x*b/a+'px'}
 addEventListener('resize',fit);
 
 // Messfelder ziehen
