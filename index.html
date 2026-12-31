@@ -102,23 +102,23 @@ main{flex:1;display:grid;grid-template:"s s" auto "c c" auto "a b" 1fr "o o" aut
 </section>
 </main>
 <script>
-{
+(function(){
 // Ersatz für Funktionen, die ältere Safari-Versionen (vor iOS 16) nicht kennen
 if(!Array.prototype.at)Object.defineProperty(Array.prototype,'at',{value(n){n=Math.trunc(n)||0;return this[n<0?this.length+n:n]},configurable:true,writable:true});
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,q){this.moveTo(x+q,y);this.arcTo(x+w,y,x+w,y+h,q);this.arcTo(x+w,y+h,x,y+h,q);this.arcTo(x,y+h,x,y,q);this.arcTo(x,y,x+w,y,q);this.closePath()};
 addEventListener('error',e=>{if(!e.message)return;const m=document.getElementById('msg');m.hidden=false;m.textContent='Fehler: '+e.message+' (Zeile '+e.lineno+')'});
-const $=i=>document.getElementById(i), KEY='slotbahn1', TRIG=.18, N=24;
-const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), fmt=ms=>ms==null?'–':(ms/1000).toFixed(2).replace('.',',')+' s';
-const S={names:['Spur 1','Spur 2'],z:[{x:.4,y:.17,w:.2,h:.26},{x:.4,y:.57,w:.2,h:.26}],target:10,lock:1.5,sens:6,first:true,snd:true};
+var $=i=>document.getElementById(i), KEY='slotbahn1', TRIG=.18, N=24;
+var clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), fmt=ms=>ms==null?'–':(ms/1000).toFixed(2).replace('.',',')+' s';
+var S={names:['Spur 1','Spur 2'],z:[{x:.4,y:.17,w:.2,h:.26},{x:.4,y:.57,w:.2,h:.26}],target:10,lock:1.5,sens:6,first:true,snd:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+var save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 // Rennen: c = Zeitpunkte der Überfahrten je Spur, Runden ergeben sich daraus
-const R={st:'idle',t0:0,goal:0,end:0,c:[[],[]],early:[false,false],timers:[]};
-const laps=i=>Math.max(0,R.c[i].length-1);
-const isDone=i=>R.goal>0&&laps(i)>=R.goal;
-const times=i=>R.c[i].slice(1).map((e,k)=>({ms:e.t-R.c[i][k].t,ok:!e.man&&!R.c[i][k].man}));
-const best=i=>{const v=times(i).filter(x=>x.ok).map(x=>x.ms);return v.length?Math.min(...v):null};
+var R={st:'idle',t0:0,goal:0,end:0,c:[[],[]],early:[false,false],timers:[]};
+var laps=i=>Math.max(0,R.c[i].length-1);
+var isDone=i=>R.goal>0&&laps(i)>=R.goal;
+var times=i=>R.c[i].slice(1).map((e,k)=>({ms:e.t-R.c[i][k].t,ok:!e.man&&!R.c[i][k].man}));
+var best=i=>{const v=times(i).filter(x=>x.ok).map(x=>x.ms);return v.length?Math.min(...v):null};
 
 [0,1].forEach(i=>{$('p'+i).innerHTML=`<input id="n${i}" maxlength="18" aria-label="Name Spur ${i+1}"><div class="big" id="l${i}">0</div><div class="note" id="o${i}"></div><dl><dt>Aktuell</dt><dd id="cur${i}">–</dd><dt>Letzte</dt><dd id="last${i}">–</dd><dt>Beste</dt><dd id="best${i}">–</dd></dl><div class="fix"><button id="m${i}" aria-label="Runde abziehen, Spur ${i+1}">−1</button><button id="a${i}" aria-label="Runde ergänzen, Spur ${i+1}">+1</button></div><ol id="t${i}"></ol>`;
  $('n'+i).value=S.names[i];$('n'+i).oninput=e=>{S.names[i]=e.target.value;save()};
@@ -128,11 +128,11 @@ const best=i=>{const v=times(i).filter(x=>x.ok).map(x=>x.ms);return v.length?Mat
   if(c.length>1)c.splice(-1,0,{t:(c.at(-1).t+c.at(-2).t)/2,man:1});else c.push({t:performance.now(),man:1});settle()};
 });
 
-let ac;
-const beep=(f,d=.09,w=0)=>{if(!S.snd||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+w;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)};
-const unlock=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
-const say=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
-const nm=i=>S.names[i].trim()||'Spur '+(i+1);
+var ac;
+var beep=(f,d=.09,w=0)=>{if(!S.snd||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+w;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)};
+var unlock=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
+var say=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
+var nm=i=>S.names[i].trim()||'Spur '+(i+1);
 
 function settle(){ // nach jeder Änderung: Rennende prüfen und anzeigen
  if(R.st==='run'&&isDone(0)&&isDone(1))finish();
@@ -175,9 +175,9 @@ function cross(i,t){
 }
 
 // Erkennung: Messfeld verkleinern und mit gelerntem Hintergrund vergleichen
-const cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d',{willReadFrequently:true});
-const Z=[0,1].map(()=>({bg:null,on:false,since:0,last:-1e9,lv:0}));
-const relearn=()=>Z.forEach(z=>{z.bg=null;z.on=false});
+var cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d',{willReadFrequently:true});
+var Z=[0,1].map(()=>({bg:null,on:false,since:0,last:-1e9,lv:0}));
+var relearn=()=>Z.forEach(z=>{z.bg=null;z.on=false});
 function detect(src,W,H,t){
  const thr=70-5*S.sens;
  Z.forEach((z,i)=>{const q=S.z[i];
@@ -194,7 +194,7 @@ function detect(src,W,H,t){
 }
 
 // Demo-Bild
-const D={p:[.2,.6],v:[1/3.4,1/3.7],t:0},g=$('demo').getContext('2d');
+var D={p:[.2,.6],v:[1/3.4,1/3.7],t:0},g=$('demo').getContext('2d');
 function demo(now){
  const dt=Math.min(.05,(now-D.t)/1000);D.t=now;
  g.fillStyle='#5d7a4a';g.fillRect(0,0,640,360);g.fillStyle='#2d2e31';g.fillRect(0,34,640,292);
@@ -211,8 +211,8 @@ function demo(now){
 }
 
 // Kamera
-const vid=$('vid');let stream=null,face='environment',lock=null,gen=0,fr=0,fps=0,ft=performance.now();
-const awake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
+var vid=$('vid');let stream=null,face='environment',lock=null,gen=0,fr=0,fps=0,ft=performance.now();
+var awake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stream){awake();vid.play().catch(()=>{});relearn()}});
 function off(){gen++;stream?.getTracks().forEach(t=>t.stop());stream=null;vid.srcObject=null;vid.hidden=true;$('demo').hidden=false;$('flip').hidden=true;$('cam').textContent='Kamera einschalten';$('tag').textContent='Demo mit simulierten Autos';$('stage').style.aspectRatio='16/9';lock?.release?.().catch(()=>{});lock=null;relearn()}
 async function on(){
@@ -238,7 +238,7 @@ function fit(){const st=$('stage'),[a,b]=(st.style.aspectRatio||'16/9').split('/
 addEventListener('resize',fit);
 
 // Messfelder ziehen
-const place=i=>{const q=S.z[i],s=$('z'+i).style;s.left=q.x*100+'%';s.top=q.y*100+'%';s.width=q.w*100+'%';s.height=q.h*100+'%'};
+var place=i=>{const q=S.z[i],s=$('z'+i).style;s.left=q.x*100+'%';s.top=q.y*100+'%';s.width=q.w*100+'%';s.height=q.h*100+'%'};
 [0,1].forEach(i=>{const el=$('z'+i);let d=null;place(i);
  el.onpointerdown=e=>{e.preventDefault();el.focus({preventScroll:true});el.setPointerCapture(e.pointerId);d={x:e.clientX,y:e.clientY,q:{...S.z[i]},r:e.target.tagName==='I'}};
  el.onpointermove=e=>{if(!d)return;const b=$('stage').getBoundingClientRect(),dx=(e.clientX-d.x)/b.width,dy=(e.clientY-d.y)/b.height,q=S.z[i];
@@ -247,13 +247,13 @@ const place=i=>{const q=S.z[i],s=$('z'+i).style;s.left=q.x*100+'%';s.top=q.y*100
  el.onkeydown=e=>{const v={ArrowLeft:[-.01,0],ArrowRight:[.01,0],ArrowUp:[0,-.01],ArrowDown:[0,.01]}[e.key];if(!v)return;e.preventDefault();const q=S.z[i];q.x=clamp(q.x+v[0],0,1-q.w);q.y=clamp(q.y+v[1],0,1-q.h);place(i);Z[i].bg=null;Z[i].on=false;save()};
 });
 
-const labels=()=>{$('lockv').textContent=String(S.lock).replace('.',',')+' s';$('sensv').textContent=S.sens};
+var labels=()=>{$('lockv').textContent=String(S.lock).replace('.',',')+' s';$('sensv').textContent=S.sens};
 for(const k of['target','lock','sens']){$(k).value=S[k];$(k).oninput=e=>{S[k]=+e.target.value;labels();save()}}
 for(const k of['first','snd']){$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
 labels();fit();draw();
 
-let ui=0;
-const loop=now=>{requestAnimationFrame(loop);
+var ui=0;
+var loop=now=>{requestAnimationFrame(loop);
  if(!stream){demo(now);detect($('demo'),640,360,now)}
  if(now-ui<80)return;ui=now;
  if(stream&&now-ft>1000){fps=Math.round(fr*1000/(now-ft));fr=0;ft=now;$('tag').textContent='Live, '+fps+' Bilder/s'}
@@ -262,7 +262,7 @@ const loop=now=>{requestAnimationFrame(loop);
 };
 requestAnimationFrame(loop);
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
-}
+})();
 </script>
 </body>
 </html>
