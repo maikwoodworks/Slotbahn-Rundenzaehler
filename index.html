@@ -100,6 +100,7 @@ main{flex:1;display:grid;grid-template:"s s" auto "c c" auto "a b" 1fr "o o" aut
   <label class="chk" for="first"><input id="first" type="checkbox" checked><span>Erste Überfahrt startet die Rundenzeit<small>An lassen, wenn die Autos vor der Linie stehen.</small></span></label>
   <label class="chk" for="snd"><input id="snd" type="checkbox" checked><span>Töne<small>Je Spur eigene Tonhöhe, Doppelton bei Bestzeit.</small></span></label>
   <div><button id="tone" style="width:100%">Ton testen</button><small id="tonev" role="status">Spielt drei Töne ab.</small></div>
+  <div><b style="font-weight:600">Siegermelodien</b><div style="display:flex;gap:8px;margin:6px 0"><button id="s0" style="flex:1;background:var(--l1)">Spur 1</button><button id="s1" style="flex:1;background:var(--l2)">Spur 2</button></div><small>Zum Probehören. Im Rennen erklingt sie, sobald der Sieger im Ziel ist.</small></div>
 </section>
 </main>
 <script>
@@ -142,10 +143,22 @@ var unlock=()=>{if(!S.snd)return;
  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}};
 document.addEventListener('click',()=>{if(ac)unlock()}); // nach Unterbrechung (Anruf, Kamera) wieder wecken
 document.addEventListener('visibilitychange',()=>{if(quiet&&document.hidden)quiet.pause();else if(quiet)unlock()});
+// Siegermelodien, eigene Kompositionen: [Tonhöhe als MIDI-Nummer, Länge in Schlägen], 0 = Pause
+var TUNES=[
+ {beat:.15,wave:'square',v:.2,lead:[[60,1],[64,1],[67,2],[69,1],[67,1],[72,3],[0,1],[71,1],[72,1],[74,2],[71,1],[74,1],[76,2],[79,2],[84,6]],bass:[[48,4],[53,2],[48,4],[55,6],[52,2],[55,2],[48,6]]},
+ {beat:.125,wave:'sawtooth',v:.17,lead:[[74,1],[0,1],[74,1],[77,2],[79,1],[81,2],[79,1],[77,1],[74,2],[72,1],[74,1],[0,1],[81,1],[84,2],[81,1],[79,1],[81,2],[86,7]],bass:[[50,2],[50,2],[50,2],[53,2],[55,4],[58,2],[57,4],[60,4],[50,7]]}];
+var tuneOut=null;
+var hush=()=>{if(tuneOut){try{tuneOut.disconnect()}catch(e){}tuneOut=null}};
+var tune=i=>{if(!S.snd||!ac)return;hush();const m=TUNES[i],out=tuneOut=ac.createGain();out.connect(ac.destination);
+ for(const [part,wave,v] of [[m.lead,m.wave,m.v],[m.bass,'triangle',.3]]){let t=ac.currentTime+.15;
+  for(const [n,b] of part){const d=b*m.beat;if(n){const o=ac.createOscillator(),g=ac.createGain();o.type=wave;o.frequency.value=440*Math.pow(2,(n-69)/12);
+   g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.setValueAtTime(v,t+d*.55);g.gain.linearRampToValueAtTime(.001,t+d*.96);
+   o.connect(g);g.connect(out);o.start(t);o.stop(t+d)}t+=d}}};
 var say=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
 var nm=i=>S.names[i].trim()||'Spur '+(i+1);
 
 function settle(){ // nach jeder Änderung: Rennende prüfen und anzeigen
+ if(R.st==='run'){const z=isDone(0)||isDone(1);if(z&&!R.won){R.won=true;tune(lead())}else if(!z&&R.won){R.won=false;hush()}}
  if(R.st==='run'&&isDone(0)&&isDone(1))finish();
  else if(R.st==='end'&&!R.stopped&&!(isDone(0)&&isDone(1))){R.st='run';say('')}
  else if(R.st==='end')verdict();
@@ -154,7 +167,7 @@ function settle(){ // nach jeder Änderung: Rennende prüfen und anzeigen
 function lead(){const a=laps(0),b=laps(1);if(a!==b)return a>b?0:1;if(!a)return -1;const x=R.c[0].at(-1).t,y=R.c[1].at(-1).t;return x===y?-1:x<y?0:1}
 function verdict(){const w=lead();if(w<0)return say('Rennen beendet, unentschieden.');
  const d=laps(w)-laps(1-w);say(`${nm(w)} gewinnt mit ${d?d+(d>1?' Runden':' Runde'):fmt(R.c[1-w].at(-1).t-R.c[w].at(-1).t)} Vorsprung.`)}
-function finish(){R.st='end';R.end=performance.now();verdict();[523,659,784].forEach((f,k)=>beep(f,.2,k*.16))}
+function finish(){R.st='end';R.end=performance.now();verdict();const w=lead();if(!R.won&&w>=0)tune(w);R.won=true}
 function draw(){
  const L=lead();
  [0,1].forEach(i=>{const T=times(i),b=best(i);
@@ -164,7 +177,7 @@ function draw(){
  $('go').textContent={idle:'Rennen starten',count:'Abbrechen',run:'Rennen beenden',end:'Neues Rennen'}[R.st];
 }
 function start(){
- R.st='count';R.stopped=false;R.goal=clamp(Math.round(+S.target)||0,0,999);R.c=[[],[]];R.early=[false,false];say('');
+ hush();R.st='count';R.stopped=false;R.won=false;R.goal=clamp(Math.round(+S.target)||0,0,999);R.c=[[],[]];R.early=[false,false];say('');
  const u=[...$('lights').children];u.forEach(x=>x.className='');$('lights').hidden=false;R.timers=[];
  D.p=[.93,.93];
  u.forEach((x,k)=>R.timers.push(setTimeout(()=>{x.className='on';beep(330,.12)},700*(k+1))));
@@ -181,7 +194,7 @@ function cross(i,t){
  if(R.st==='count'){if(!R.early[i]){R.early[i]=true;beep(160,.4);draw()}return}
  if(R.st!=='run'||isDone(i))return;
  const old=best(i);R.c[i].push({t});const T=times(i).at(-1);
- beep(i?880:587);if(T&&old!=null&&T.ms<old)beep(i?1320:880,.12,.1);
+ if(!R.won)beep(i?880:587);if(!R.won&&T&&old!=null&&T.ms<old)beep(i?1320:880,.12,.1);
  settle();
 }
 
@@ -260,6 +273,7 @@ var place=i=>{const q=S.z[i],s=$('z'+i).style;s.left=q.x*100+'%';s.top=q.y*100+'
 
 $('tone').onclick=()=>{if(!S.snd){$('tonev').textContent='Der Haken bei „Töne“ ist aus.';return}unlock();[587,880,1320].forEach((f,k)=>beep(f,.2,.1+k*.25));
  setTimeout(()=>{$('tonev').textContent='Audio: '+(ac?ac.state:'nicht verfügbar')+', Schleife: '+(quiet&&!quiet.paused?'läuft':'aus')},700)};
+[0,1].forEach(i=>{$('s'+i).onclick=()=>{unlock();tune(i)}});
 var labels=()=>{$('lockv').textContent=String(S.lock).replace('.',',')+' s';$('sensv').textContent=S.sens};
 for(const k of['target','lock','sens']){$(k).value=S[k];$(k).oninput=e=>{S[k]=+e.target.value;labels();save()}}
 for(const k of['first','snd']){$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
