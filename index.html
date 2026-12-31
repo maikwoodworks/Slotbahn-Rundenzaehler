@@ -99,6 +99,7 @@ main{flex:1;display:grid;grid-template:"s s" auto "c c" auto "a b" 1fr "o o" aut
   <div><b style="font-weight:600">Signal je Spur</b><div class="lvl"><s id="v0" style="background:var(--l1)"></s></div><div class="lvl"><s id="v1" style="background:var(--l2)"></s></div><small>Fährt ein Auto durch, muss der Balken den weißen Strich überschreiten.</small></div>
   <label class="chk" for="first"><input id="first" type="checkbox" checked><span>Erste Überfahrt startet die Rundenzeit<small>An lassen, wenn die Autos vor der Linie stehen.</small></span></label>
   <label class="chk" for="snd"><input id="snd" type="checkbox" checked><span>Töne<small>Je Spur eigene Tonhöhe, Doppelton bei Bestzeit.</small></span></label>
+  <div><button id="tone" style="width:100%">Ton testen</button><small id="tonev" role="status">Spielt drei Töne ab.</small></div>
 </section>
 </main>
 <script>
@@ -129,8 +130,18 @@ var best=i=>{const v=times(i).filter(x=>x.ok).map(x=>x.ms);return v.length?Math.
 });
 
 var ac;
-var beep=(f,d=.09,w=0)=>{if(!S.snd||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+w;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)};
-var unlock=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
+var beep=(f,d=.09,w=0)=>{if(!S.snd||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+w;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)};
+// Lautlose Endlosschleife: iOS behandelt die Seite dann wie ein Video, Töne kommen auch im Stummmodus
+var quiet=null;
+var wav=()=>{const n=4000,h=[0x52494646,n+36,0x57415645,0x666d7420,0,0,0,0,0,0x64617461],b=new DataView(new ArrayBuffer(44+n));
+ b.setUint32(0,h[0]);b.setUint32(4,h[1],true);b.setUint32(8,h[2]);b.setUint32(12,h[3]);b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,8000,true);b.setUint16(32,1,true);b.setUint16(34,8,true);b.setUint32(36,h[9]);b.setUint32(40,n,true);
+ let t='';for(let k=0;k<44;k++)t+=String.fromCharCode(b.getUint8(k));for(let k=0;k<n;k++)t+='\x80';return 'data:audio/wav;base64,'+btoa(t)};
+var unlock=()=>{if(!S.snd)return;
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ try{if(!quiet){quiet=document.createElement('audio');quiet.src=wav();quiet.loop=true;quiet.setAttribute('playsinline','')}const p=quiet.play();if(p)p.catch(()=>{})}catch(e){}
+ try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}};
+document.addEventListener('click',()=>{if(ac)unlock()}); // nach Unterbrechung (Anruf, Kamera) wieder wecken
+document.addEventListener('visibilitychange',()=>{if(quiet&&document.hidden)quiet.pause();else if(quiet)unlock()});
 var say=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
 var nm=i=>S.names[i].trim()||'Spur '+(i+1);
 
@@ -224,7 +235,7 @@ async function on(){
   stream=s;vid.srcObject=s;vid.hidden=false;$('demo').hidden=true;await vid.play();
   s.getVideoTracks()[0].onended=()=>{off();say('Die Kamera wurde beendet. Bitte neu einschalten.')};
   $('cam').textContent='Kamera ausschalten';$('flip').hidden=false;say('');awake();relearn();
-  if(R.st==='idle')say('Schiebe Feld 1 und 2 auf die beiden Spuren. Am weißen Punkt änderst du die Größe.');
+  unlock();if(R.st==='idle')say('Schiebe Feld 1 und 2 auf die beiden Spuren. Am weißen Punkt änderst du die Größe.');
   const tick=(now,m)=>{if(my!==gen)return;fr++;const c=m?.captureTime;if(vid.videoWidth)detect(vid,vid.videoWidth,vid.videoHeight,c&&Math.abs(now-c)<1000?c:now);next()};
   const next=()=>vid.requestVideoFrameCallback?vid.requestVideoFrameCallback(tick):requestAnimationFrame(tick);next();
  }catch(e){if(my!==gen)return;off();say(e.name==='NotFoundError'?'Keine Kamera gefunden.':e.name==='NotReadableError'?'Die Kamera wird gerade von einer anderen App benutzt.':'Kein Kamerazugriff. Die Seite muss über https:// geöffnet sein, und die Kamera muss für diese Website erlaubt sein.')}
@@ -247,6 +258,8 @@ var place=i=>{const q=S.z[i],s=$('z'+i).style;s.left=q.x*100+'%';s.top=q.y*100+'
  el.onkeydown=e=>{const v={ArrowLeft:[-.01,0],ArrowRight:[.01,0],ArrowUp:[0,-.01],ArrowDown:[0,.01]}[e.key];if(!v)return;e.preventDefault();const q=S.z[i];q.x=clamp(q.x+v[0],0,1-q.w);q.y=clamp(q.y+v[1],0,1-q.h);place(i);Z[i].bg=null;Z[i].on=false;save()};
 });
 
+$('tone').onclick=()=>{if(!S.snd){$('tonev').textContent='Der Haken bei „Töne“ ist aus.';return}unlock();[587,880,1320].forEach((f,k)=>beep(f,.2,.1+k*.25));
+ setTimeout(()=>{$('tonev').textContent='Audio: '+(ac?ac.state:'nicht verfügbar')+', Schleife: '+(quiet&&!quiet.paused?'läuft':'aus')},700)};
 var labels=()=>{$('lockv').textContent=String(S.lock).replace('.',',')+' s';$('sensv').textContent=S.sens};
 for(const k of['target','lock','sens']){$(k).value=S[k];$(k).oninput=e=>{S[k]=+e.target.value;labels();save()}}
 for(const k of['first','snd']){$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
